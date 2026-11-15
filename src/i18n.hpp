@@ -27,8 +27,9 @@ enum class Text {
 // for the log.
 std::string i18n_init(const std::wstring& ini, const std::wstring& azimuth_dir, const std::wstring& game_dir);
 // Once the game's code can be read (wait_for_code): watches for the game's text language, keeps it for next time,
-// and from then on tr() follows it (the rows written at startup follow from the next start).
-void i18n_watch(uintptr_t base, void (*log)(const char*));
+// and from then on tr() follows it. When it isn't the one guessed at startup, `on_change` (may be null) puts the text
+// written then right, if it can: true if it did (platform 2.9.0's set_setting_text), else it follows from the next start.
+void i18n_watch(uintptr_t base, void (*log)(const char*), bool (*on_change)() = nullptr);
 
 const char* tr(Text t);       // UTF-8, for the platform's rows
 std::wstring trw(Text t);     // UTF-16, for game text

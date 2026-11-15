@@ -813,12 +813,24 @@ void cmd_rescan(void*, const char*, const char*, char* reply, size_t size) {
     std::snprintf(reply, size, "rescan %u started", gen);
 }
 
+// The game's language turned out not to be the one the rows were written in (fh2mod_init comes before the game has
+// one): from platform 2.9.0 (API 10) their text can change now, and shows the next time the page opens. Older
+// platforms keep it until the next start. The hotkey's rows and the X button's label stay as written.
+bool retranslate_rows() {
+    if (g_api->api_version < 10) return false;
+    g_api->set_mod_description(g_mod, tr(Text::ModDescription));
+    g_api->set_setting_text(g_mod, "Enabled", nullptr, tr(Text::EnabledDesc), nullptr, 0);
+    g_api->set_setting_text(g_mod, "ReadTags", tr(Text::TagsLabel), tr(Text::TagsDesc), nullptr, 0);
+    g_api->set_setting_text(g_mod, "Shuffle", tr(Text::ShuffleLabel), tr(Text::ShuffleDesc), nullptr, 0);
+    return true;
+}
+
 DWORD WINAPI worker(LPVOID) {
     // wait_for_code, not wait_for_game: Extra Options has to patch first.
     void* code = g_api->wait_for_code(0xFFFFFFFFu);
     if (!code) return 0;
     g_base = reinterpret_cast<uintptr_t>(code);
-    i18n_watch(g_base, [](const char* line) { g_api->log(g_mod, line); });
+    i18n_watch(g_base, [](const char* line) { g_api->log(g_mod, line); }, retranslate_rows);
     if (install_hooks()) logf("Xbox Music hooks on");
     else logf("Xbox Music hooks FAILED: the radio stays off");
     return 0;
@@ -837,7 +849,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     info.size             = sizeof info;
     info.name             = "XboxMusicRadio";
     info.version          = XBOXMUSICRADIO_VERSION;
-    info.github_repo      = "qiangqiang101/XboxMusicRadio";
+    info.github_repo      = "qiangqiang101/FH2-XboxMusicRadio";
     info.platform_version = FH2MOD_PLATFORM_VERSION;
     info.check_updates    = 1;
     info.description      = tr(Text::ModDescription);

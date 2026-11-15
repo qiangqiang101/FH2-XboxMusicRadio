@@ -398,6 +398,7 @@ std::string game_language() {
 }
 
 void (*g_log)(const char*) = nullptr;
+bool (*g_on_change)()      = nullptr;
 
 DWORD WINAPI watch(LPVOID) {
     for (int i = 0; i < 2 * 60 * 10; ++i) {   // twice a second until the game has one (its first seconds)
@@ -406,11 +407,13 @@ DWORD WINAPI watch(LPVOID) {
             const Language* now = find_code(code);
             bool changed        = now != g_lang.exchange(now);
             WritePrivateProfileStringW(L"language", L"last", widen(code.c_str()).c_str(), g_ini.c_str());
+            bool rows = changed && g_on_change && g_on_change();
             if (g_log) {
                 char line[200];
                 std::snprintf(line, sizeof line,
-                              changed ? "the game's text is in %s: the Mods page and the X button follow from the next start"
-                                      : "the game's text is in %s",
+                              !changed ? "the game's text is in %s"
+                              : rows   ? "the game's text is in %s: the mod's page follows now, its key rows from the next start"
+                                       : "the game's text is in %s: the mod's page and the X button follow from the next start",
                               code.c_str());
                 g_log(line);
             }
@@ -433,9 +436,10 @@ std::string i18n_init(const std::wstring& ini, const std::wstring& azimuth_dir, 
     return code + (last.empty() ? " (Azimuth's language for the game, until the game says)" : " (as last time)");
 }
 
-void i18n_watch(uintptr_t base, void (*log)(const char*)) {
-    g_base = base;
-    g_log  = log;
+void i18n_watch(uintptr_t base, void (*log)(const char*), bool (*on_change)()) {
+    g_base      = base;
+    g_log       = log;
+    g_on_change = on_change;
     if (HANDLE t = CreateThread(nullptr, 0, watch, nullptr, 0, nullptr)) CloseHandle(t);
 }
 

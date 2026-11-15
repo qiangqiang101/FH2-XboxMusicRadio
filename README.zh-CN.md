@@ -56,7 +56,7 @@ Music\
 1. 在车里，把电台切到 **Xbox Music**。
 2. 选择播放什么：暂停 > 设置 > Audio Options，在 Xbox Music 下选好，然后离开这个页面。Spotify 和各音乐软件排在列表
    最前面，后面是你的文件夹。
-3. **F6** 切到下一首。可以在 Mods 页面改按键，或者加一个手柄组合键。
+3. **F6** 切到下一首。可以在模组的页面（暂停 > MODS > YOUR MODS > XboxMusicRadio）改按键，或者加一个手柄组合键。
 4. 音频选项里的 **X** 键 **Refresh Music**（游戏原本的“Launch Xbox Music”）改为刷新：重新扫描音乐文件夹、重新载入歌单列表（游戏启动后才打开的
    软件也会出现）；如果选的是 Spotify，还会把 Spotify 的播放切到 **FH2 Radio** 并开始播放。
 5. 装了 [FH2 ANNA](https://github.com/qiangqiang101/FH2ANNA) 的话，它的菜单（十字键下）里有 **Xbox Music Radio**：
@@ -111,7 +111,7 @@ Windows 音量合成器里调低到 -80 dB，所以你只会在电台里听到�
 
 ## 设置
 
-暂停 > Settings > MODS 里有 **Xbox Music Radio**（开/关）、**Song names from tags**（从标签读歌名）和
+模组的页面（暂停 > MODS > YOUR MODS > XboxMusicRadio）里有 **Xbox Music Radio**（开/关）、**Song names from tags**（从标签读歌名）和
 **Shuffle songs**（随机播放），还有切歌按键。开/关和这两个音乐开关重启后生效。
 
 所有设置也都在 `XboxMusicRadio\XboxMusicRadio.ini` 里（下次启动游戏时生效）：
@@ -137,8 +137,8 @@ Windows 音量合成器里调低到 -80 dB，所以你只会在电台里听到�
   代码；日志里会写是哪个。
 - **电台没有声音。** 看日志里有没有 `playing ...` 的行。Spotify 和音乐软件要确认播放器确实在放；Spotify 还要确认
   Spotify 应用是在 **FH2 Radio** 上播放。
-- **模组的文字（Mods 页面、X 键和 “All music” 歌单）跟随游戏的语言**（英语、德语、法语、西班牙语、意大利语、日语、韩语、繁体中文、
-  波兰语、俄语、荷兰语、巴西葡萄牙语）。Mods 页面在游戏选定语言之前就写好了，所以改了游戏语言后，模组的文字下次启动才会跟上。
+- **模组的文字（模组页面、X 键、“All music” 歌单和 FH2 ANNA 菜单）跟随游戏的语言**（英语、德语、法语、西班牙语、意大利语、日语、韩语、繁体中文、
+  波兰语、俄语、荷兰语、巴西葡萄牙语）。用 FH2 Mod Platform 2.9.0 或更新版本时，模组页面会马上跟上游戏的语言；旧版平台，以及切歌按键那几行，改了游戏语言后下次启动才会跟上。
   游戏没有简体中文，选简体中文时游戏和模组都显示英文。
 - **音频选项里的 Xbox Music 一行是灰色的，或者显示 Horizon 2 Mix 而不是你选的歌单。** 游戏在模组准备好之前就去连了已经停用的
   Xbox Music 服务。模组会发现并重新登录（日志里有 `Xbox Music sign-in: ... asked again`）；如果那一行还是灰色，在音频选项页面

@@ -57,7 +57,8 @@ Music\
 1. In the car, switch the radio to **Xbox Music**.
 2. To choose what it plays: Pause > Settings > Audio Options, pick it under Xbox Music, and leave the page. Spotify and the
    music apps come first in the list, then your folders.
-3. **F6** skips to the next song. You can change the key, or add a controller chord, on the Mods page.
+3. **F6** skips to the next song. You can change the key, or add a controller chord, on the mod's page (Pause > MODS > YOUR MODS >
+   XboxMusicRadio).
 4. The **X** button in Audio Options, **Refresh Music** (the game's "Launch Xbox Music"): it scans the music
    folder again, reloads the playlist list (apps you started after the game show up), and if Spotify is chosen, moves
    Spotify playback to **FH2 Radio** and starts it.
@@ -121,8 +122,8 @@ come back.
 
 ## Settings
 
-Pause > Settings > MODS has **Xbox Music Radio** (on/off), **Song names from tags** and **Shuffle songs**, plus the
-next-song key. The on/off and the two music switches apply after a restart.
+The mod's page, Pause > MODS > YOUR MODS > XboxMusicRadio, has **Xbox Music Radio** (on/off), **Song names from
+tags** and **Shuffle songs**, plus the next-song key. The on/off and the two music switches apply after a restart.
 
 Everything is also in `XboxMusicRadio\XboxMusicRadio.ini` (changes apply the next time the game starts):
 
@@ -138,10 +139,10 @@ Everything is also in `XboxMusicRadio\XboxMusicRadio.ini` (changes apply the nex
 
 With the platform's `fh2mod.exe`: `fh2mod XboxMusicRadio status`, `next` and `rescan`.
 
-The mod's own text (its Mods page rows, the X button and the "All music" playlist) is in the game's language: English,
-German, French, Spanish, Italian, Japanese, Korean, Traditional Chinese, Polish, Russian, Dutch or Brazilian
-Portuguese. The Mods page is written before the game has picked its language, so after you change the game's language
-the mod's rows follow from the next start. Czech and Hungarian stay English, like the game's own text there.
+The mod's own text (its page's rows, the X button, the "All music" playlist and the FH2 ANNA menu) is in the game's
+language: English, German, French, Spanish, Italian, Japanese, Korean, Traditional Chinese, Polish, Russian, Dutch or
+Brazilian Portuguese. With FH2 Mod Platform 2.9.0 or later the page follows the game's language straight away; with
+an older platform, and for the next-song key's rows, it follows from the next start after you change the language. Czech and Hungarian stay English, like the game's own text there.
 
 ## Troubleshooting
 
