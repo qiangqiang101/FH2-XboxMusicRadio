@@ -13,6 +13,9 @@
 struct RadioOptions {
     bool shuffle = true;
     bool trace   = false;   // log station changes and the station's availability checks
+    // Where the radio remembers the station it was on, so the next start is on it again (the game's start-up
+    // script always tunes to Horizon Pulse). Empty: not remembered.
+    std::wstring last_station_file;
 };
 
 // Hooks and switches on what puts the station in the radio's list (the gate and the lock). Call it first, as soon as

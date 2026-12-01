@@ -866,7 +866,8 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     g_trace        = GetPrivateProfileIntW(L"debug", L"trace", 0, g_ini.c_str()) != 0;
     bool read_tags = GetPrivateProfileIntW(L"music", L"read_tags", 1, g_ini.c_str()) != 0;
     g_radio.shuffle = GetPrivateProfileIntW(L"music", L"shuffle", 1, g_ini.c_str()) != 0;
-    g_radio.trace   = g_trace;
+    g_radio.trace             = g_trace;
+    g_radio.last_station_file = dir + L"\\last-station.txt";
     add_settings(read_tags);
     if (!g_enabled) {
         logf("turned off ([radio] enabled=0)");

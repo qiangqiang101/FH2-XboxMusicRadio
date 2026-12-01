@@ -340,10 +340,56 @@ bool station_available(void* ui, void* name) {
     return ok;
 }
 
-// RadioSystem::SetStation(name): traced, to see which stations the radio tunes to.
+// RadioSystem::SetStation(const std::string& name) (vtable +0x40), which every station change goes through (the radio
+// buttons, Xbox Music, the event scripts). Every cold boot, the game's start-up script (stateflow free_roam_start.xml,
+// cold_boot_start_driving) tunes to "Horizon Pulse": the game doesn't keep the last station. The mod keeps it (each
+// change after that first call is written to last-station.txt) and turns that first call into it.
+std::string g_last_station;             // read at start: the station on when the game last closed
+std::atomic<bool> g_boot_done{false};   // the start-up station call has been seen
+
+void remember_station(const std::string& name) {
+    if (g_opt.last_station_file.empty() || name.empty() || name == g_last_station) return;
+    g_last_station = name;
+    HANDLE f = CreateFileW(g_opt.last_station_file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    std::string line = name + "\r\n";
+    DWORD w          = 0;
+    WriteFile(f, line.data(), static_cast<DWORD>(line.size()), &w, nullptr);
+    CloseHandle(f);
+}
+
+std::string read_last_station() {
+    if (g_opt.last_station_file.empty()) return {};
+    HANDLE f = CreateFileW(g_opt.last_station_file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return {};
+    char buf[128] = {};
+    DWORD n       = 0;
+    ReadFile(f, buf, sizeof buf - 1, &n, nullptr);
+    CloseHandle(f);
+    std::string s(buf, n);
+    while (!s.empty() && (s.back() == '\r' || s.back() == '\n' || s.back() == ' ')) s.pop_back();
+    return s;
+}
+
 uint64_t (*g_set_station_orig)(void*, void*) = nullptr;
 uint64_t set_station(void* radio, void* name) {
-    if (g_opt.trace) logf("trace: radio tunes to \"%s\"", str_text(name).c_str());
+    std::string asked = str_text(name);
+    if (g_opt.trace) logf("trace: radio tunes to \"%s\"", asked.c_str());
+    if (!g_boot_done.exchange(true)) {
+        if (asked == "Horizon Pulse" && !g_last_station.empty() && g_last_station != asked && g_last_station != "?") {
+            // A std::string of our own (empty, inline), filled by the game's assign. Kept for the session: whoever
+            // ends up owning it, nothing is freed twice.
+            alignas(8) static uint8_t text[32];
+            std::memset(text, 0, sizeof text);
+            *reinterpret_cast<uint64_t*>(text + 0x18) = 15;
+            game<void (*)(void*, const char*, size_t)>(kStringAssign)(text, g_last_station.data(), g_last_station.size());
+            logf("starting on %s, the station on when the game last closed (the game's start-up picks Horizon Pulse)",
+                 g_last_station.c_str());
+            return g_set_station_orig(radio, text);
+        }
+        return g_set_station_orig(radio, name);   // the start-up pick isn't the player's: not remembered
+    }
+    remember_station(asked);
     return g_set_station_orig(radio, name);
 }
 
@@ -662,9 +708,10 @@ bool radio_install_gate(const FH2ModApi* api, FH2Mod* mod, uintptr_t base, const
 bool radio_install() {
     void* unused = nullptr;
     bool ok      = true;
-    if (g_opt.trace && !g_api->hook_pointer(g_mod, "RadioSystem SetStation (trace)", game<void**>(kRadioVtable + 0x40),
-                                            reinterpret_cast<void*>(&set_station), reinterpret_cast<void**>(&g_set_station_orig)))
-        logf("couldn't hook SetStation for the trace");
+    g_last_station = read_last_station();
+    if (!g_api->hook_pointer(g_mod, "RadioSystem SetStation (start on the last station)", game<void**>(kRadioVtable + 0x40),
+                             reinterpret_cast<void*>(&set_station), reinterpret_cast<void**>(&g_set_station_orig)))
+        logf("couldn't hook SetStation: the radio starts on Horizon Pulse");
     if (g_opt.trace) {
         hook_fn("radio next station (trace)", kNextStation, reinterpret_cast<void*>(&next_station), reinterpret_cast<void**>(&g_next_station_orig));
         hook_fn("radio station available (trace)", kStationAvailable, reinterpret_cast<void*>(&station_available),
