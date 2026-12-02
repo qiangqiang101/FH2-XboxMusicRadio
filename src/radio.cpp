@@ -317,12 +317,32 @@ std::string station_map_names(void* ui) {
     return out;
 }
 
+// The station list is a std::map<int, std::string> (station number -> name: 0 StationOff, 1 to 7 the game's stations,
+// 8 Xbox Music), filled once while the game loads, Xbox Music only if the gate said yes then. When the game ran ahead
+// of the mods (started without the platform holding it, as azimuth.exe --skip-launcher does), the gate wasn't ours yet
+// and Xbox Music is left out for the session: it's put in here, the first time the radio changes station, through the
+// map's own operator[] (game+0x652C60, which adds an empty name) and std::string's assign. The station's lock and its play command are ours already, so it plays as usual.
+constexpr uintptr_t kStationMapAt = 0x140652C60;
+constexpr int kXboxStation        = 8;
+
+void ensure_xbox_station(void* ui) {
+    int key    = kXboxStation;
+    auto* name = game<uint8_t* (*)(void*, int*)>(kStationMapAt)(static_cast<uint8_t*>(ui) + 0x68, &key);
+    if (!name || *reinterpret_cast<size_t*>(name + 0x10)) return;   // there already (its std::string's size)
+    game<void (*)(void*, const char*, size_t)>(kStringAssign)(name, "Xbox Music", 10);
+    logf("the radio's station list was made before Xbox Music Radio was ready (the game didn't wait for the mods): "
+         "Xbox Music added to it");
+}
+
 uint64_t (*g_next_station_orig)(void*, int) = nullptr;
 uint64_t next_station(void* ui, int dir) {
-    static std::string last;
-    std::string names = station_map_names(ui);
-    if (names != last) logf("trace: the radio's station list: %s", names.c_str());
-    last = names;
+    ensure_xbox_station(ui);
+    if (g_opt.trace) {
+        static std::string last;
+        std::string names = station_map_names(ui);
+        if (names != last) logf("trace: the radio's station list: %s", names.c_str());
+        last = names;
+    }
     return g_next_station_orig(ui, dir);
 }
 
@@ -712,8 +732,9 @@ bool radio_install() {
     if (!g_api->hook_pointer(g_mod, "RadioSystem SetStation (start on the last station)", game<void**>(kRadioVtable + 0x40),
                              reinterpret_cast<void*>(&set_station), reinterpret_cast<void**>(&g_set_station_orig)))
         logf("couldn't hook SetStation: the radio starts on Horizon Pulse");
+    hook_fn("radio next station (puts Xbox Music in a list made too early)", kNextStation, reinterpret_cast<void*>(&next_station),
+            reinterpret_cast<void**>(&g_next_station_orig));
     if (g_opt.trace) {
-        hook_fn("radio next station (trace)", kNextStation, reinterpret_cast<void*>(&next_station), reinterpret_cast<void**>(&g_next_station_orig));
         hook_fn("radio station available (trace)", kStationAvailable, reinterpret_cast<void*>(&station_available),
                 reinterpret_cast<void**>(&g_station_available_orig));
     }
