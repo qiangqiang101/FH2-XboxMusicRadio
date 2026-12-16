@@ -134,3 +134,18 @@ From the reflection rows (slots `0x36EAE68`..`0x36EAEB8`). Strings are fixed `WC
   u8 @+4, Tracks @+8: count u32, 25 × SongItem (0x1A78) @+4, token present u8 @+0x295BC, token @+0x295BE.
   SongItem: `Id` WCHAR[0xFB] @0, `Name` WCHAR[0x201] @0x1F6, artist count u32 @0x5F8, 5 × ArtistItem (0x418) @0x5FC
   (`Name` WCHAR[0x201] @0, `Role` WCHAR[0xB] @0x402), `TrackNumber` u32 @0x1A74.
+
+## Fast & Furious
+
+Forza Horizon 2 Presents Fast & Furious (27 Jul 2015 exe) has all of the above, mostly byte for byte at other
+addresses (`src/ff_offsets.inc`, from the platform's `tools/port`; `0x668810` by hand: the 4th call of `0x660E50`,
+`0x65FA90` there). The manager's fields (`+0x6660`, `+0x6670`, `+0x6790`) and the RadioSystem vtable's slots (`+0x40`,
+`+0xC0`) are the same. Differences:
+
+- Its stations (`media/audio/RadioInfo_*.xml`) are Spire Radio (1) and Spire Score (2, skipped when cycling); the
+  station list is StationOff, Spire Radio, Spire Score, Xbox Music.
+- It keeps the last station itself (the first SetStation of a session), then runs FH2's start-up script, which asks
+  for "Horizon Pulse", a station it hasn't: that call is turned into the last station (or Spire Radio).
+- `Controls/HUDRadioControl.xaml` hides the logo for its two stations and has no Xbox Music trigger (an empty, white
+  box): FH2's trigger is added (`HUD_RadioIcon_Xbox_Music` is still in its textures).
+- The mixer snapshot reports Xbox Music as station 1 instead of 6.
