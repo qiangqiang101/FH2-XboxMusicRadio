@@ -10,6 +10,7 @@
 // CHT, JP, KO and RU (fontsettings.xml). Every character here was checked against them; anything else draws as a
 // box (no full-width brackets or colons, no 켬/켭). On/Off are the game's own words (Assists.str IDS_ABS_On/Off).
 #include "i18n.hpp"
+#include "game_port.hpp"
 
 #include <windows.h>
 
@@ -385,7 +386,7 @@ bool readable(const void* p, size_t n) {
 // The game's text language ("EN", "DE", "CHT"...), or "" while it has none yet.
 std::string game_language() {
     if (!g_base) return "";
-    auto* slot = reinterpret_cast<uint8_t* const*>(g_base + 0x3662990);
+    auto* slot = reinterpret_cast<uint8_t* const*>(g_base + port_rva(0x3662990));
     if (!readable(slot, sizeof *slot)) return "";
     const uint8_t* manager = *slot;
     if (!manager || !readable(manager + 0x30, 32)) return "";

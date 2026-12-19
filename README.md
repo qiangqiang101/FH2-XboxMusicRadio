@@ -18,7 +18,8 @@ Extract the release zip into the Azimuth folder (next to `azimuth.exe`):
 
 ```
 DWrite.dll                       the FH2 Mod Platform
-fh2-mods\XboxMusicRadio.dll      the mod
+fh2-mods\XboxMusicRadio.dll      the mod, for Forza Horizon 2
+fh2ff-mods\XboxMusicRadio.dll    the same mod, for Fast & Furious (see below)
 README.txt, README.zh-CN.txt     this README, in English and Chinese
 LICENSE*.txt                     licenses
 ```
@@ -30,6 +31,13 @@ Start the game once. It makes an `XboxMusicRadio` folder next to `azimuth.exe` w
 
 Needs Azimuth 1.0.1 or later (it loads the platform as `DWrite.dll`). Spotify and the music apps need Windows 10
 version 2004 or later (the mod records their sound).
+
+### Forza Horizon 2 Presents Fast & Furious
+
+Fast & Furious has the same hidden Xbox Music station. The same `XboxMusicRadio.dll` works there with FH2 Mod
+Platform 2.10.0 or later: put it in **`fh2ff-mods`** instead. Its radio then has Spire Radio, Xbox Music and Off,
+and the station shows FH2's Xbox Music logo. Everything else (Audio Options, Spotify, the music apps, F6) works as in
+FH2. Each game remembers its own last station (`last-station.txt`, `last-station-ff.txt`).
 
 ## Your music files
 
@@ -190,5 +198,8 @@ From Linux, cross-compile with llvm-mingw and the platform's toolchain file:
 GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) builds the release zip: run it by hand
 (Actions > Build > Run workflow) for a download, or publish a release (tag `v` + the `VERSION` in `CMakeLists.txt`)
 and the zip is attached to it.
+
+The `platform` submodule is the FH2 Mod Platform the zip ships; to build against another checkout of it, pass
+`-DXBOXMUSICRADIO_PLATFORM=<path>` (Fast & Furious support needs 2.10.0 or later). Fast & Furious's addresses are in `src/ff_offsets.inc` (FH2's in the sources).
 
 How it works, with the game addresses and reply layouts: [docs/re-notes.md](docs/re-notes.md).

@@ -21,6 +21,7 @@
 #include "apps.hpp"
 #include "anna.hpp"
 #include "i18n.hpp"
+#include "game_port.hpp"
 
 #include <windows.h>
 #include <knownfolders.h>
@@ -124,7 +125,7 @@ std::string narrow(const std::wstring& w) {
 
 template <typename T>
 T game(uintptr_t va) {
-    return reinterpret_cast<T>(g_base + (va - kImageBase));
+    return reinterpret_cast<T>(g_base + port_rva(va - kImageBase));
 }
 
 // Writes `s` into a fixed WCHAR[chars] field (fields can sit at odd offsets: memcpy, not wchar_t*).
@@ -825,6 +826,32 @@ bool retranslate_rows() {
     return true;
 }
 
+// Fast & Furious's radio HUD (Controls/HUDRadioControl.xaml) hides the logo for its two stations and has none for
+// Xbox Music (the box shows empty, white): FH2's, whose texture Fast & Furious still has, is put in its style.
+void station_logo() {
+    if (g_api->api_version < 14 || !g_api->read_game_file) return;
+    const char* name = "Controls/HUDRadioControl.xaml";
+    size_t size      = g_api->read_game_file(g_mod, "UI.zip", name, nullptr, 0);
+    std::string xaml(size, '\0');
+    if (!size || g_api->read_game_file(g_mod, "UI.zip", name, xaml.data(), size) != size) {
+        logf("the radio HUD's XAML couldn't be read: Xbox Music shows without its logo");
+        return;
+    }
+    const std::string anchor = "<DataTrigger Binding=\"{Binding StationName}\" Value=\"Spire Score\">";
+    size_t at                = xaml.find(anchor);
+    at                       = at == std::string::npos ? at : xaml.find("</DataTrigger>", at);
+    if (at == std::string::npos || xaml.find("\"Xbox Music\"") != std::string::npos) {
+        logf("the radio HUD's XAML isn't as expected: Xbox Music shows without its logo");
+        return;
+    }
+    at += std::strlen("</DataTrigger>");
+    xaml.insert(at, "\r\n                    <DataTrigger Binding=\"{Binding StationName}\" Value=\"Xbox Music\">\r\n"
+                    "                        <Setter Property=\"ImageSource\" Value=\"/ForzaUI;component/Textures/Anthem/HUD/HUD_RadioIcon_Xbox_Music.png\" />\r\n"
+                    "                        <Setter Property=\"Height\" Value=\"104\" />\r\n"
+                    "                    </DataTrigger>");
+    if (g_api->set_file(g_mod, "UI/Controls/HUDRadioControl.xaml", xaml.data(), xaml.size())) logf("the radio HUD shows Xbox Music's logo");
+}
+
 DWORD WINAPI worker(LPVOID) {
     // wait_for_code, not wait_for_game: Extra Options has to patch first.
     void* code = g_api->wait_for_code(0xFFFFFFFFu);
@@ -841,6 +868,11 @@ DWORD WINAPI worker(LPVOID) {
 FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (api->api_version < 3) return 1;   // hooks
     g_api = api;
+#ifdef FH2MOD_GAME_FF
+    // Which game (API 14). Asking also tells the platform the mod knows: in Fast & Furious it refuses the hooks of a
+    // mod that never asked, as one made for FH2's addresses.
+    g_ff = api->api_version >= 14 && api->game() == FH2MOD_GAME_FF;
+#endif
 
     std::string language = i18n_init(std::wstring(api->azimuth_dir) + L"\\XboxMusicRadio\\XboxMusicRadio.ini", api->azimuth_dir,
                                      api->game_dir ? api->game_dir : L"");   // before any text
@@ -867,7 +899,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     bool read_tags = GetPrivateProfileIntW(L"music", L"read_tags", 1, g_ini.c_str()) != 0;
     g_radio.shuffle = GetPrivateProfileIntW(L"music", L"shuffle", 1, g_ini.c_str()) != 0;
     g_radio.trace             = g_trace;
-    g_radio.last_station_file = dir + L"\\last-station.txt";
+    g_radio.last_station_file = dir + (g_ff ? L"\\last-station-ff.txt" : L"\\last-station.txt");   // each game's own stations
     add_settings(read_tags);
     if (!g_enabled) {
         logf("turned off ([radio] enabled=0)");
@@ -896,6 +928,8 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
             api->replace_string(g_mod, "HelpButtons.str", l.original, w.c_str());
         }
     }
+
+    if (g_ff) station_logo();
 
     LibraryOptions opt;
     opt.folder = ini_string(L"music", L"folder", L"");

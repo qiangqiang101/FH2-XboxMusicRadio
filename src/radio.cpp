@@ -16,6 +16,7 @@
 #include "decoder.h"
 #include "live.hpp"
 #include "i18n.hpp"
+#include "game_port.hpp"
 
 #include <windows.h>
 
@@ -70,7 +71,7 @@ RadioOptions g_opt;
 
 template <typename T>
 T game(uintptr_t va) {
-    return reinterpret_cast<T>(g_base + (va - kImageBase));
+    return reinterpret_cast<T>(g_base + port_rva(va - kImageBase));
 }
 
 void logf(const char* fmt, ...) {
@@ -392,20 +393,34 @@ std::string read_last_station() {
 }
 
 uint64_t (*g_set_station_orig)(void*, void*) = nullptr;
+
+// SetStation with `station` instead of what was asked. A std::string of our own (empty, inline), filled by the game's
+// assign. Kept for the session: whoever ends up owning it, nothing is freed twice.
+uint64_t set_station_to(void* radio, const std::string& station) {
+    alignas(8) static uint8_t text[32];
+    std::memset(text, 0, sizeof text);
+    *reinterpret_cast<uint64_t*>(text + 0x18) = 15;
+    game<void (*)(void*, const char*, size_t)>(kStringAssign)(text, station.data(), station.size());
+    return g_set_station_orig(radio, text);
+}
+
 uint64_t set_station(void* radio, void* name) {
     std::string asked = str_text(name);
     if (g_opt.trace) logf("trace: radio tunes to \"%s\"", asked.c_str());
+    const bool known = !g_last_station.empty() && g_last_station != asked && g_last_station != "?";
+    // Fast & Furious runs FH2's start-up script, whose "Horizon Pulse" it hasn't (only Spire Radio and Spire Score):
+    // that call, not the first, is its start-up pick. Not remembered either.
+    if (g_ff && asked == "Horizon Pulse") {
+        const std::string to = known ? g_last_station : std::string("Spire Radio");
+        logf("starting on %s%s", to.c_str(), known ? ", the station on when the game last closed" : "");
+        g_boot_done = true;
+        return set_station_to(radio, to);
+    }
     if (!g_boot_done.exchange(true)) {
-        if (asked == "Horizon Pulse" && !g_last_station.empty() && g_last_station != asked && g_last_station != "?") {
-            // A std::string of our own (empty, inline), filled by the game's assign. Kept for the session: whoever
-            // ends up owning it, nothing is freed twice.
-            alignas(8) static uint8_t text[32];
-            std::memset(text, 0, sizeof text);
-            *reinterpret_cast<uint64_t*>(text + 0x18) = 15;
-            game<void (*)(void*, const char*, size_t)>(kStringAssign)(text, g_last_station.data(), g_last_station.size());
+        if (asked == "Horizon Pulse" && known) {
             logf("starting on %s, the station on when the game last closed (the game's start-up picks Horizon Pulse)",
                  g_last_station.c_str());
-            return g_set_station_orig(radio, text);
+            return set_station_to(radio, g_last_station);
         }
         return g_set_station_orig(radio, name);   // the start-up pick isn't the player's: not remembered
     }
@@ -478,8 +493,9 @@ void hud(uint8_t* mgr, int category, void* code, void* payload) {
     game<void (*)(void*)>(kHudPush)(mgr);
 }
 
-// ---- Mixer snapshot: report RADIO_Station 8 (Xbox Music) as 6 (a stock station), so the festival speakers and
-// car-meet mix stay on instead of fading the TreatedMusic bus to 0. Replaces the function. ----
+// ---- Mixer snapshot: report RADIO_Station 8 (Xbox Music) as a stock station (FH2's 6; Fast & Furious has only 1 and
+// 2), so the festival speakers and car-meet mix stay on instead of fading the TreatedMusic bus to 0. Replaces the
+// function. ----
 
 void (*g_snap_orig)(uint8_t*) = nullptr;
 void snapshot(uint8_t* mgr) {
@@ -492,7 +508,7 @@ void snapshot(uint8_t* mgr) {
             continue;
         }
         float v = *reinterpret_cast<float*>(src + 0x14);
-        if (v == 8.0f && str_is(src + 0x60, "RADIO_Station")) v = 6.0f;
+        if (v == 8.0f && str_is(src + 0x60, "RADIO_Station")) v = g_ff ? 1.0f : 6.0f;
         set_value(inst, v);
     }
 }
@@ -710,7 +726,7 @@ bool radio_install_gate(const FH2ModApi* api, FH2Mod* mod, uintptr_t base, const
     g_mod  = mod;
     g_base = base;
     g_opt  = opt;
-    FH2Hook* g = g_api->hook_pointer(g_mod, "RadioSystem Xbox Music gate (always available)", game<void**>(kRadioVtable + 0xC0),
+    FH2Hook* g = g_api->hook_pointer(g_mod, "RadioSystem Xbox Music gate (always available)", reinterpret_cast<void**>(game<uint8_t*>(kRadioVtable) + 0xC0),
                                      reinterpret_cast<void*>(&gate), reinterpret_cast<void**>(&g_gate_orig));
     if (!g || !g_api->enable_hooks(g_mod, g)) {
         logf("couldn't hook the RadioSystem gate");
@@ -729,7 +745,7 @@ bool radio_install() {
     void* unused = nullptr;
     bool ok      = true;
     g_last_station = read_last_station();
-    if (!g_api->hook_pointer(g_mod, "RadioSystem SetStation (start on the last station)", game<void**>(kRadioVtable + 0x40),
+    if (!g_api->hook_pointer(g_mod, "RadioSystem SetStation (start on the last station)", reinterpret_cast<void**>(game<uint8_t*>(kRadioVtable) + 0x40),
                              reinterpret_cast<void*>(&set_station), reinterpret_cast<void**>(&g_set_station_orig)))
         logf("couldn't hook SetStation: the radio starts on Horizon Pulse");
     hook_fn("radio next station (puts Xbox Music in a list made too early)", kNextStation, reinterpret_cast<void*>(&next_station),
