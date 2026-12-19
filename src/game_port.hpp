@@ -1,5 +1,5 @@
 // Which game runs: Forza Horizon 2 (the 24 Nov 2015 exe the mod was made for) or Forza Horizon 2 Presents Fast &
-// Furious (the 27 Jul 2015 exe, platform 2.10.0, API 13). Fast & Furious is a build of the same game with the same
+// Furious (the 27 Jul 2015 exe, platform 2.10.0, API 14). Fast & Furious is a build of the same game with the same
 // Xbox Music station hidden in it, at other offsets (ff_offsets.inc). The sources keep FH2's offsets.
 #pragma once
 #include <cstdint>

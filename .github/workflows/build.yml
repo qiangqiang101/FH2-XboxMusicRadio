@@ -64,9 +64,10 @@ jobs:
 
       - name: Stage dist/
         run: |
-          mkdir -p dist/fh2-mods
+          mkdir -p dist/fh2-mods dist/fh2ff-mods
           cp build/platform/DWrite.dll dist/
           cp build/XboxMusicRadio.dll dist/fh2-mods/
+          cp build/XboxMusicRadio.dll dist/fh2ff-mods/   # the same DLL for Forza Horizon 2 Presents Fast & Furious (platform 2.10.0+)
           cp README.md dist/README.txt
           cp README.zh-CN.md dist/README.zh-CN.txt
           cp LICENSE dist/LICENSE.txt

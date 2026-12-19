@@ -829,7 +829,7 @@ bool retranslate_rows() {
 // Fast & Furious's radio HUD (Controls/HUDRadioControl.xaml) hides the logo for its two stations and has none for
 // Xbox Music (the box shows empty, white): FH2's, whose texture Fast & Furious still has, is put in its style.
 void station_logo() {
-    if (g_api->api_version < 13 || !g_api->read_game_file) return;
+    if (g_api->api_version < 14 || !g_api->read_game_file) return;
     const char* name = "Controls/HUDRadioControl.xaml";
     size_t size      = g_api->read_game_file(g_mod, "UI.zip", name, nullptr, 0);
     std::string xaml(size, '\0');
@@ -869,9 +869,9 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
     if (api->api_version < 3) return 1;   // hooks
     g_api = api;
 #ifdef FH2MOD_GAME_FF
-    // Which game (API 13). Asking also tells the platform the mod knows: in Fast & Furious it refuses the hooks of a
+    // Which game (API 14). Asking also tells the platform the mod knows: in Fast & Furious it refuses the hooks of a
     // mod that never asked, as one made for FH2's addresses.
-    g_ff = api->api_version >= 13 && api->game() == FH2MOD_GAME_FF;
+    g_ff = api->api_version >= 14 && api->game() == FH2MOD_GAME_FF;
 #endif
 
     std::string language = i18n_init(std::wstring(api->azimuth_dir) + L"\\XboxMusicRadio\\XboxMusicRadio.ini", api->azimuth_dir,

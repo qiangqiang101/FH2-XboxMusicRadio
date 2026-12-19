@@ -18,7 +18,8 @@ Extract the release zip into the Azimuth folder (next to `azimuth.exe`):
 
 ```
 DWrite.dll                       the FH2 Mod Platform
-fh2-mods\XboxMusicRadio.dll      the mod
+fh2-mods\XboxMusicRadio.dll      the mod, for Forza Horizon 2
+fh2ff-mods\XboxMusicRadio.dll    the same mod, for Fast & Furious (see below)
 README.txt, README.zh-CN.txt     this README, in English and Chinese
 LICENSE*.txt                     licenses
 ```
@@ -198,7 +199,7 @@ GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) buil
 (Actions > Build > Run workflow) for a download, or publish a release (tag `v` + the `VERSION` in `CMakeLists.txt`)
 and the zip is attached to it.
 
-Until the `platform` submodule is at 2.10.0, build Fast & Furious support against another checkout of the platform:
-`-DXBOXMUSICRADIO_PLATFORM=<path>`. Fast & Furious's addresses are in `src/ff_offsets.inc` (FH2's in the sources).
+The `platform` submodule is the FH2 Mod Platform the zip ships; to build against another checkout of it, pass
+`-DXBOXMUSICRADIO_PLATFORM=<path>` (Fast & Furious support needs 2.10.0 or later). Fast & Furious's addresses are in `src/ff_offsets.inc` (FH2's in the sources).
 
 How it works, with the game addresses and reply layouts: [docs/re-notes.md](docs/re-notes.md).

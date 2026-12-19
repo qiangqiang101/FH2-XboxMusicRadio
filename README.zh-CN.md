@@ -17,7 +17,8 @@
 
 ```
 DWrite.dll                       FH2 Mod Platform（模组平台）
-fh2-mods\XboxMusicRadio.dll      本模组
+fh2-mods\XboxMusicRadio.dll      本模组（Forza Horizon 2 用）
+fh2ff-mods\XboxMusicRadio.dll    同一个模组（Fast & Furious 用）
 README.txt, README.zh-CN.txt     本说明（英文、中文）
 LICENSE*.txt                     许可证
 ```
